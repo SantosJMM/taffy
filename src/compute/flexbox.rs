@@ -2619,7 +2619,7 @@ fn align_flex_lines_per_align_content(flex_lines: &mut [FlexLine], constants: &A
 fn calculate_flex_item(
     tree: &mut impl LayoutFlexboxContainer,
     item: &mut FlexItem,
-    total_offset_main: &mut f32,
+    total_offset_main: &mut f64,
     total_offset_cross: f32,
     line_offset_cross: f32,
     #[cfg(feature = "content_size")] total_overflow_rect: &mut Rect<f32>,
@@ -2659,9 +2659,9 @@ fn calculate_flex_item(
     let effective_line_offset_cross = if is_rtl_column { 0.0 } else { line_offset_cross };
 
     let offset_main = if is_rtl_row {
-        *total_offset_main - item.offset_main - item.margin.main_end(direction) - main_relative_inset - size.width
+        (*total_offset_main as f32) - item.offset_main - item.margin.main_end(direction) - main_relative_inset - size.width
     } else {
-        *total_offset_main + item.offset_main + item.margin.main_start(direction) + main_relative_inset
+        (*total_offset_main as f32) + item.offset_main + item.margin.main_start(direction) + main_relative_inset
     };
 
     let offset_cross = total_offset_cross
@@ -2677,7 +2677,7 @@ fn calculate_flex_item(
             total_offset_cross + item.offset_cross + effective_line_offset_cross + item.margin.cross_start(direction);
         item.baseline = baseline_offset_cross + inner_baseline;
     } else {
-        let baseline_offset_main = *total_offset_main + item.offset_main + item.margin.main_start(direction);
+        let baseline_offset_main = (*total_offset_main as f32) + item.offset_main + item.margin.main_start(direction);
         item.baseline = baseline_offset_main + inner_baseline;
     }
 
@@ -2714,9 +2714,9 @@ fn calculate_flex_item(
     }
 
     if is_rtl_row {
-        *total_offset_main -= item.offset_main + item.margin.main_axis_sum(direction) + size.main(direction);
+        *total_offset_main -= (item.offset_main + item.margin.main_axis_sum(direction) + size.main(direction)) as f64;
     } else {
-        *total_offset_main += item.offset_main + item.margin.main_axis_sum(direction) + size.main(direction);
+        *total_offset_main += (item.offset_main + item.margin.main_axis_sum(direction) + size.main(direction)) as f64;
     }
 
     #[cfg(feature = "content_size")]
@@ -2751,11 +2751,12 @@ fn calculate_layout_line(
     let padding_border = constants.content_box_inset;
     let direction = constants.dir;
     let layout_direction = constants.layout_direction;
+    // Keep fractional advances across long flex lines until emitting each item position.
     let mut total_offset_main = if layout_direction.is_rtl() && direction.is_row() {
         container_size.width - padding_border.main_end(direction)
     } else {
         padding_border.main_start(direction)
-    };
+    } as f64;
     let line_offset_cross = line.offset_cross;
 
     let is_rtl_column = layout_direction.is_rtl() && direction.is_column();
